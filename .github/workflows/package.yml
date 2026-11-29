@@ -79,6 +79,27 @@ jobs:
             echo 'Set the repository secret UNIXNU_UNIQUE_CHIP_ID: the platform seed of the device, 8 hex digits.' >&2
             exit 1
           fi
+      - name: pin Ath12kWifi locked sources
+        working-directory: device
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          root = Path('drivers/Ath12kWifi')
+          lock = json.loads((root / 'tools/source-lock.json').read_text())
+          for name in ('linux', 'freebsd'):
+              source = lock[name]
+              dest = root / 'deps' / name
+              dest.mkdir(parents=True, exist_ok=True)
+              subprocess.run(['git', '-C', str(dest), 'init', '-q'], check=True)
+              subprocess.run(['git', '-C', str(dest), 'fetch', '-q', '--depth', '1', '--filter=blob:none', source['url'], source['commit']], check=True)
+              subprocess.run(['git', '-C', str(dest), 'checkout', '-q', '--force', '--detach', 'FETCH_HEAD'], check=True)
+              paths = [path.strip('/') for path in source['paths']]
+              subprocess.run(['git', '-C', str(dest), 'sparse-checkout', 'set', '--cone', '--skip-checks', *paths], check=True)
+          PY
+      - name: fetch Ath12kWifi pinned sources
+        working-directory: device
+        run: bash drivers/Ath12kWifi/tools/fetch-sources.sh
       - name: seed cache identity
         id: seed-key
         env:
@@ -134,7 +155,6 @@ jobs:
           if [ "$OS_PROFILE" = 27 ] && [ "$INIT_DATA" = true ]; then
             args+=(--init-data)
           fi
-          bash drivers/Ath12kWifi/tools/fetch-sources.sh
           scripts/package.sh "${args[@]}"
       - uses: actions/cache/save@v4
         if: always() && inputs.os == '27' && steps.data-cache.outputs.cache-hit != 'true' && hashFiles('UniXNU/out/sheng/ipados-27.0.1-24A446/sheng_ipados27/runtime/data.dbr') != ''
