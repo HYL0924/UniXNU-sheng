@@ -76,14 +76,15 @@ extern "C" void sheng_ethernet_probe(void) {}
 extern "C" void sheng_software_aes_probe(void) {}
 // The VPU/VideoToolbox objects are not linked on iPadOS (prelink text budget),
 // but the display and diagnostics code weak-import their counters and probes.
-extern "C" volatile int32_t native_video_stats[24] = {}, native_video_alloc[5] = {};
-extern "C" char native_video_text[128] = {}, native_video_fw_text[4][100] = {}, native_video_fw_error[6][200] = {};
+// The counters stay zero, so the readers never touch more than the first slot.
+extern "C" volatile int32_t native_video_stats[1] = {}, native_video_alloc[1] = {};
+extern "C" char native_video_text[1] = {}, native_video_fw_text[1][1] = {}, native_video_fw_error[1][1] = {};
 extern "C" volatile uint32_t native_video_fw_lines = 0, native_video_fw_errors = 0;
 extern "C" volatile uint32_t vt_paravirt_stage = 0, vt_paravirt_opens = 0, vt_paravirt_messages = 0, vt_paravirt_refused = 0;
 extern "C" volatile uint32_t vt_host_sessions = 0, vt_host_frames_in = 0, vt_host_frames_out = 0,
     vt_host_frames_dropped = 0, vt_host_errors = 0, vt_host_error_stage = 0, vt_host_trace_count = 0;
 extern "C" volatile int32_t vt_host_error_value = 0;
-extern "C" char vt_host_trace[64][112] = {};
+extern "C" char vt_host_trace[1][1] = {};   // vt_host_trace_count stays zero
 extern "C" volatile uint32_t iris_media_stats[14] = {};
 extern "C" void sheng_video_probe(void) {}
 #endif
