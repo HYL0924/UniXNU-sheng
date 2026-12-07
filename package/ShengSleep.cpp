@@ -62,7 +62,11 @@ extern "C" volatile uint32_t native_aes_registered = 0,
     native_aes_unsupported_key = 0, native_aes_last_unsupported_selector = 0,
     native_vmm_hide_hits = 0;
 extern "C" volatile uint64_t native_legacy_last_display_wait = 0;
-extern "C" uint64_t cs_native4k_record_ticks = 0;
+extern "C" uint64_t cs_native4k_record_ticks = 0,
+    cs_native4k_chunk_ticks = 0,
+    cs_native4k_digest_wall[2] = {0, 0},
+    cs_native4k_digest_cpu[2] = {0, 0},
+    cs_native4k_digest_bytes[2] = {0, 0};
 extern "C" const unsigned native_legacy_request_layout[6] = {17, 81, 792, 804, 816, 2624};
 extern "C" bool ml_static_mfree_prepare(vm_offset_t, vm_size_t) {return false;}
 extern "C" kern_return_t iokit_physical_descriptor_close_notify(IOMemoryDescriptor *, void (*)(void *), void *) {
