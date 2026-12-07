@@ -307,6 +307,8 @@ def compile_cpp(src, dst, extra=()):
         i += 1
     cmd += ['-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter', '-Wno-unnecessary-virtual-specifier', '-Wno-c99-designator',
             '-Wno-reorder-init-list', '-Wno-deprecated-enum-enum-conversion', '-I', str(ROOT / '.cache/xnu-work/osfmk'), *extra]
+    if not MACOS:
+        cmd.append('-Os')   # iPadOS native text must fit below the collection's __DATA
     run(cmd, cwd=r['directory'])
 
 
@@ -328,6 +330,8 @@ def compile_c(src, dst, recipe='osfmk/DEVELOPMENT/startup.o.json'):
             cmd.append(value)
         i += 1
     cmd += ['-Wall', '-Wextra', '-Werror', '-mgeneral-regs-only', '-I', str(ROOT / '.cache/xnu-work/osfmk'), '-I', str(ROOT / 'kits/sheng')]
+    if not MACOS:
+        cmd.append('-Os')   # iPadOS native text must fit below the collection's __DATA
     run(cmd, cwd=rc['directory'])
 
 
