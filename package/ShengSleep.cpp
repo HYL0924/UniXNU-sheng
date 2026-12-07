@@ -53,16 +53,21 @@ extern "C" {extern volatile int32_t native_keyboard_stats[17] __attribute__((wea
 extern "C" {volatile int32_t sheng_sleep_stats[8];}
 
 #if !defined(XNU_TARGET_OS_OSX) || !XNU_TARGET_OS_OSX
-// The iPadOS 27 tree has no SoftwareAES, Ethernet or VMM-hide driver. Their diagnostics and late
-// probes import these symbols weakly, but arm64e authenticated pointers cannot leave a weak
-// import unresolved in the final kernel link. Provide the same zero/fallback values the callers
-// already use when the symbol is absent.
-extern "C" volatile uint32_t native_aes_registered,
-    native_aes_fairplay_key_uses, native_aes_nonce_key_uses,
-    native_aes_unsupported_key, native_aes_last_unsupported_selector,
-    native_vmm_hide_hits;
-extern "C" volatile uint64_t native_legacy_last_display_wait;
+// The iPadOS 27 tree has no SoftwareAES, Ethernet, VMM-hide or macOS-only VM helper. Their
+// diagnostics and board code import these symbols weakly, but arm64e authenticated pointers
+// cannot leave a weak import unresolved in the final kernel link. Provide the same
+// zero/fallback/refusing values the callers already use when the symbol is absent.
+extern "C" volatile uint32_t native_aes_registered = 0,
+    native_aes_fairplay_key_uses = 0, native_aes_nonce_key_uses = 0,
+    native_aes_unsupported_key = 0, native_aes_last_unsupported_selector = 0,
+    native_vmm_hide_hits = 0;
+extern "C" volatile uint64_t native_legacy_last_display_wait = 0;
+extern "C" uint64_t cs_native4k_record_ticks = 0;
 extern "C" const unsigned native_legacy_request_layout[6] = {17, 81, 792, 804, 816, 2624};
+extern "C" bool ml_static_mfree_prepare(vm_offset_t, vm_size_t) {return false;}
+extern "C" kern_return_t iokit_physical_descriptor_close_notify(IOMemoryDescriptor *, void (*)(void *), void *) {
+    return KERN_FAILURE;
+}
 extern "C" void sheng_ethernet_probe(void) {}
 extern "C" void sheng_software_aes_probe(void) {}
 #endif
