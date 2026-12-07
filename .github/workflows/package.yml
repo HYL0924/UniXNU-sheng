@@ -146,6 +146,17 @@ jobs:
       - name: extract proprietary firmware
         working-directory: device
         run: python3 scripts/extract-files.py
+      - name: prelink layout detail
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('UniXNU/kits/XnuPrelink/fileset_layout.py')
+          s = p.read_text()
+          old = 'raise ValueError(f\'Native {segment["name"]} overlaps a retained segment\')'
+          new = 'raise ValueError(f\'Native {segment["name"]} overlaps a retained segment: {begin:#x}-{end:#x} vs \' + \', \'.join(f\'{b:#x}-{e:#x}\' for b,e in self.occupied if b < end and begin < e))'
+          assert old in s
+          p.write_text(s.replace(old, new))
+          PY
       - name: package
         working-directory: device
         env:
