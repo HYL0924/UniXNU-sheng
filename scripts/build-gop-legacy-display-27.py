@@ -732,11 +732,11 @@ IRIS = Path(os.environ.get('QCOM_IRIS_DIR') or DEVICE / 'drivers/QcomIris')
 require((IRIS / 'include/QcomIrisDevice.h').exists() and (IRIS / 'kernel/VtParavirt.cpp').exists(), 'QcomIris module directory')
 IRIS_OUT = board_dir / 'qcom-iris'
 IRIS_OUT.mkdir(parents=True, exist_ok=True)
-input_objects += [Path(line.split(' ', 1)[1]) for line in run(['python3', ROOT / 'scripts/build-qcom-iris.py', IRIS, IRIS_OUT / 'c',
+video_objects = [Path(line.split(' ', 1)[1]) for line in run(['python3', ROOT / 'scripts/build-qcom-iris.py', IRIS, IRIS_OUT / 'c',
     '--tree', ROOT], text=True).splitlines() if line.startswith('OBJ ')]
 for stem in ('Sm8550VideoCc', 'Sm8550AppsSmmu'):
     compile_c(ROOT / 'kits/Sm8550Platform' / (stem + '.c'), IRIS_OUT / (stem + '.o'))
-    input_objects.append(IRIS_OUT / (stem + '.o'))
+    video_objects.append(IRIS_OUT / (stem + '.o'))
 iris_flags = ('-I', str(IRIS / 'include'), '-I', str(IRIS / 'kernel'), '-I', str(IRIS / 'shim'),
               '-I', str(IRIS / 'deps/linux/drivers/media/platform/qcom/iris'), '-I', str(ROOT / 'kits/Sm8550Platform'), '-I', str(ROOT / 'kits/ArmSmmu4K'))
 for src in (KITS / 'VideoProbe.cpp', KITS / 'VideoToolboxProbe.cpp', IRIS / 'kernel/IrisMedia.cpp', IRIS / 'kernel/VtHost.cpp',
@@ -744,9 +744,15 @@ for src in (KITS / 'VideoProbe.cpp', KITS / 'VideoToolboxProbe.cpp', IRIS / 'ker
     compile_cpp(src, IRIS_OUT / (src.stem + '.o'), iris_flags + ('-Os',))   # native text is short of room
 run([llvm / 'llvm-objcopy', '--remove-section=__DATA,__mod_init_func', '--globalize-symbol=__GLOBAL__sub_I_VtParavirt.cpp',
      IRIS_OUT / 'VtParavirt.o', IRIS_OUT / 'VtParavirt.late.o'])
-input_objects += [IRIS_OUT / 'VideoProbe.o', IRIS_OUT / 'VideoToolboxProbe.o', IRIS_OUT / 'IrisMedia.o', IRIS_OUT / 'VtHost.o',
+video_objects += [IRIS_OUT / 'VideoProbe.o', IRIS_OUT / 'VideoToolboxProbe.o', IRIS_OUT / 'IrisMedia.o', IRIS_OUT / 'VtHost.o',
                   IRIS_OUT / 'VtParavirt.late.o']
-print('Video: the iris decoder device and the VideoToolbox host')
+if MACOS:
+    input_objects += video_objects
+    print('Video: the iris decoder device and the VideoToolbox host')
+else:
+    # The iPadOS 27 collection has no room for the VPU/VideoToolbox text; the
+    # board's weak video diagnostics are stubbed and stay silent.
+    print('Video: objects compiled but not linked on iPadOS (prelink text budget)')
 print(f'USB: {len(usb_bindings)} original bindings, {usb_vt} and {xhci_vt} match the original diversities')
 # macOS: the board's Ethernet controller en0 (ShengEthernet.cpp), an IOEthernetController of the original IONetworkingFamily compiled with
 # the macOS SDK's public family headers (after the kernel's own, so only IOKit/network comes from there). Its vtable must be the
